@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  avatar    String?
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 用户回答的问题
+  answers Answer[]
+  
+  // 用户的联系方式
+  contact ContactInfo?
+  
+  // 用户匹配到的其他用户
+  matches Match[] @relation("UserMatches")
+  matchedBy Match[] @relation("UserMatchedBy")
+}
+
+model Question {
+  id        String   @id @default(cuid())
+  text      String
+  category  String   // 问题分类：价值观、兴趣爱好、思维方式等
+  options   String   // JSON 格式的选项数组
+  weight    Int      @default(1) // 问题权重
+  createdAt DateTime @default(now())
+  
+  answers Answer[]
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  userId     String
+  questionId String
+  selectedOption String
+  createdAt  DateTime @default(now())
+  
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question  Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, questionId])
+}
+
+model ContactInfo {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  wechat      String?
+  qq          String?
+  phone       String?
+  email       String?
+  other       String?  // 其他联系方式
+  isPublic    Boolean  @default(true) // 是否公开联系方式
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Match {
+  id        String   @id @default(cuid())
+  user1Id   String
+  user2Id   String
+  score     Float    // 匹配分数 (0-100)
+  createdAt DateTime @default(now())
+  
+  user1     User     @relation("UserMatches", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2     User     @relation("UserMatchedBy", fields: [user2Id], references: [id], onDelete: Cascade)
+  
+  @@unique([user1Id, user2Id])
+}
+
+model VerificationCode {
+  id        String   @id @default(cuid())
+  email     String
+  code      String
+  type      String   // 'register' 或 'reset'
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  @@index([email, type])
+}
